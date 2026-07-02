@@ -439,13 +439,20 @@ function normalizeInconsistency(row: Record<string, string>, sourceName: string)
 }
 
 function enrichPersonas(personas: Persona[], inconsistencies: Inconsistency[]): Persona[] {
-  const grouped = new Map<string, Inconsistency[]>();
-  inconsistencies.forEach((item) => {
-    if (!item.legajo_norm) return;
-    grouped.set(item.legajo_norm, [...(grouped.get(item.legajo_norm) ?? []), item]);
-  });
   return personas.map((persona) => {
-    const items = grouped.get(String(persona.legajo_norm)) ?? [];
+    const personaLegajo = String(persona.legajo_norm ?? "").trim();
+    const personaCuil = String(persona.cuil_norm ?? "").trim();
+    const seen = new Map<string, Inconsistency>();
+
+    inconsistencies.forEach((item) => {
+      const issueLegajo = String(item.legajo_norm ?? "").trim();
+      const issueCuil = String(item.cuil_norm ?? "").trim();
+      const matchByLegajo = Boolean(personaLegajo && issueLegajo === personaLegajo);
+      const matchByCuil = Boolean(personaCuil && issueCuil === personaCuil);
+      if (matchByLegajo || matchByCuil) seen.set(item.id_inconsistencia, item);
+    });
+
+    const items = [...seen.values()];
     return {
       ...persona,
       cant_inconsistencias: items.length,
